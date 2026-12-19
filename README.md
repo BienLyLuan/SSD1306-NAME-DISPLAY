@@ -229,14 +229,6 @@ bit6   # # # # #     0x7F = bit 0..6 sáng (nét dọc), 0x40 = chỉ bit 6 sán
 
 Mỗi chữ chiếm 6 cột (5 cột nét + 1 cột trống). "LUAN" rộng 24 cột → bắt đầu ở cột `(128 − 24) / 2 = 52`, đặt ở page 3 (hàng pixel 24–31) cho gần giữa màn.
 
----
-
-## Cách chạy
-
-1. Mở `SSD1306/SSD1306.ino` bằng Arduino IDE (3 file nằm cùng thư mục sketch).
-2. Chọn board **Arduino Uno**, nạp code, mở Serial Monitor ở **9600 baud**.
-3. Thấy `Da in LUAN` và chữ LUAN ở giữa màn là thành công.
-
 ## Cấu trúc thư mục
 
 ```
