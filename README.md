@@ -4,7 +4,9 @@ Driver C++ đơn giản cho màn hình **OLED 0.96" 128x64 dùng chip SSD1306**,
 
 > *A minimal, datasheet-based I2C driver for the SSD1306 OLED: init, clear and hand-encoded 5x7 glyphs written straight into GDDRAM – no display library.*
 
-![OLED preview](docs/oled_luan_simulated.png)
+![Chạy trên Tinkered](docs/tinkered_luan.png)
+
+*Chạy trên trình mô phỏng Tinkered: Serial in `Da in LUAN`, màn OLED 128x64 hiện chữ LUAN ở giữa.*
 
 
 ---
@@ -59,6 +61,11 @@ Driver C++ đơn giản cho màn hình **OLED 0.96" 128x64 dùng chip SSD1306**,
 
 ## 1. Tách miền logic và miền panel
 
+![Datasheet Figure 4-1: SSD1306 Block Diagram](docs/block_diagram.png)
+
+*Datasheet Figure 4-1: SSD1306 Block Diagram*
+
+
 Trong thiết kế phần cứng hiển thị, người ta tách **logic** và **panel**:
 - **Logic** là phần tính toán, điều khiển: `MCU Interface`, `Command Decoder`, `GDDRAM`, `Display Controller`.
 - **Panel** là tấm ma trận diode hữu cơ, gồm các hàng `COM0–COM63` và cột `SEG0–SEG127` giao nhau tạo thành từng pixel.
@@ -77,6 +84,11 @@ Miền logic dùng điện áp thấp, ổn định; miền panel cần điện 
 - `VLSS` là GND tham chiếu cho tầng công suất phía panel.
 - Tại sao tách: nếu dùng chung với `VDD` mà không lọc tốt, sụt áp khi bật nhiều pixel có thể làm reset hoặc mất đồng bộ logic.
 
+
+![Ví dụ ứng dụng trong datasheet (SSD1306Z, giao tiếp 8080, panel 104x16): cách nối VDD, VCC, VBAT, IREF, VCOMH và các tụ charge pump C1P/C1N, C2P/C2N](docs/application_example.png)
+
+*Ví dụ ứng dụng trong datasheet (SSD1306Z, giao tiếp 8080, panel 104x16): cách nối VDD, VCC, VBAT, IREF, VCOMH và các tụ charge pump C1P/C1N, C2P/C2N*
+
 ## 2. Khối `MCU Interface` + `Command Decoder`
 
 - `MCU Interface` chuyển tín hiệu bên ngoài về bus nội bộ 8 bit. `Command Decoder` là máy trạng thái giải mã opcode của lệnh.
@@ -84,6 +96,11 @@ Miền logic dùng điện áp thấp, ổn định; miền panel cần điện 
 - **Điểm cốt lõi:** I2C không có chân `D/C#` riêng như SPI, nên SSD1306 thêm một **control byte** để báo "các byte sau là lệnh hay dữ liệu pixel".
 
 ## 3. Địa chỉ I2C và chân SA0
+
+![Datasheet 8.1.5.1: khung ghi I2C gồm Slave Address (011110 SA0 R/W#), Control byte (Co, D/C#) và Data byte](docs/i2c_write_mode.png)
+
+*Datasheet 8.1.5.1: khung ghi I2C gồm Slave Address (011110 SA0 R/W#), Control byte (Co, D/C#) và Data byte*
+
 
 Trên bus I2C, mỗi thiết bị cần một địa chỉ riêng để master (MCU) gọi đúng chip. Địa chỉ 7 bit của SSD1306 có **6 bit đầu cố định** `011110`, bit cuối là **`SA0`**:
 - `SA0 = 0` → `0b0111100` = **`0x3C`**
@@ -132,12 +149,32 @@ Tất cả lệnh đều có `D/C# = 0`, tức đi sau control byte `0x00` trên
   - `A2 = 1` → `14h`: bật charge pump.
 - Theo Application Note, thứ tự phải là `8Dh 14h` rồi mới `AFh`.
 
+![Application Note 2.1: Command Table for Charge Pump Setting](docs/charge_pump_command.png)
+
+*Application Note 2.1: Command Table for Charge Pump Setting*
+
+
 **Charge pump** là mạch DC-DC kiểu tụ chuyển mạch (switched-capacitor) nằm ngay trong IC. Nó nâng điện áp nguồn vào (khoảng 3.3 V) lên mức đủ để làm sáng ma trận OLED mà không cần cuộn cảm bên ngoài. Nếu quên bật, I2C vẫn trả ACK, code không báo lỗi nhưng màn vẫn đen.
 
 ## 7. GDDRAM
 
+![Datasheet 8.7, Figure 8-13: GDDRAM chia 8 page, mỗi page gồm 8 hàng COM](docs/gddram_pages.png)
+
+*Datasheet 8.7, Figure 8-13: GDDRAM chia 8 page, mỗi page gồm 8 hàng COM*
+
+
+![Minh họa: màn 128x64 = 8192 pixel, 1 page = 8 hàng x 128 cột, 1 cột của page = 1 byte (8 bit)](docs/oled_page_segment.png)
+
+*Minh họa: màn 128x64 = 8192 pixel, 1 page = 8 hàng x 128 cột, 1 cột của page = 1 byte (8 bit)*
+
+
 - SSD1306 chia màn theo chiều dọc thành **8 dải (Page 0 đến Page 7)**. Mỗi page cao **8 pixel** (8 hàng `COM`) và rộng **128 cột** (`SEG0` đến `SEG127`).
 - Mỗi page có đúng 128 byte, nên toàn màn là `8 × 128 = 1024 byte`.
+
+![Datasheet Figure 8-14: mỗi byte là 1 cột dọc 8 pixel, D0 ở trên, D7 ở dưới](docs/gddram_byte.png)
+
+*Datasheet Figure 8-14: mỗi byte là 1 cột dọc 8 pixel, D0 ở trên, D7 ở dưới*
+
 - Đây là chỗ dễ nhầm nhất: **1 byte không nằm ngang mà xếp dọc**. Khi gửi 1 byte vào một cột của một page (ví dụ `PAGE2` tại `SEG0`), 8 bit của byte tô 8 pixel dọc từ trên xuống:
   - Bit `D0` (LSB) nằm ở hàng **trên cùng** của page (ví dụ `COM16` ở `PAGE2`).
   - Bit `D7` (MSB) nằm ở hàng **dưới cùng** (ví dụ `COM23` ở `PAGE2`).
@@ -160,11 +197,21 @@ Driver này chỉ vẽ chữ trọn từng page nên ghi thẳng vào GDDRAM, kh
 - Ví dụ đang ở `Page 0`, cột 0, gửi liền 130 byte: 128 byte đầu lấp đầy `Page 0`, 2 byte còn lại quay về cột 0 và 1 của `Page 0` (đè lên chữ cũ).
 - Đặt con trỏ: `B0h | page` chọn page, `00h | (col & 0x0F)` nạp 4 bit thấp của cột, `10h | (col >> 4)` nạp 4 bit cao. Ví dụ bắt đầu ở cột 3: gửi `03h` rồi `10h`.
 
+
+![Datasheet 10.1.1–10.1.3: Page addressing mode và cách đặt con trỏ bằng B0h–B7h, 00h–0Fh, 10h–1Fh](docs/page_addressing_mode.png)
+
+*Datasheet 10.1.1–10.1.3: Page addressing mode và cách đặt con trỏ bằng B0h–B7h, 00h–0Fh, 10h–1Fh*
+
 **Horizontal Addressing Mode** (`20h 00h`) – driver này dùng chế độ này:
 - Ghi hết dòng thì **tự xuống dòng kế**, hợp để đổ cả 1024 byte một lần.
 - `21h col_start col_end` và `22h page_start page_end` khoanh vùng ghi.
 
 Tóm tắt: `21h` + `22h` = **cắt khung**, `40h–7Fh` = **chọn dòng bắt đầu hiển thị (trượt ảnh)**, `81h` = **chỉnh độ sáng**.
+
+
+![Datasheet 10.1.3: Horizontal và Vertical addressing mode, đặt vùng ghi bằng 21h và 22h](docs/horizontal_vertical_mode.png)
+
+*Datasheet 10.1.3: Horizontal và Vertical addressing mode, đặt vùng ghi bằng 21h và 22h*
 
 ## 9. Font và căn giữa
 
@@ -199,7 +246,8 @@ SSD1306-Name-Display/
 │   ├── ssd1306.h       # Địa chỉ, khai báo font và các hàm
 │   └── ssd1306.cpp     # Gửi lệnh/dữ liệu, khởi tạo, xóa màn, vẽ chữ
 ├── docs/
-│   └── oled_luan_simulated.png
+│   ├── tinkered_luan.png        # Ảnh chạy demo
+│   └── *.png                    # Hình trích từ datasheet SSD1306
 └── README.md
 ```
 
