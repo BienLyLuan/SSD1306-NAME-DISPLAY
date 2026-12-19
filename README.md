@@ -6,7 +6,6 @@ Driver C++ đơn giản cho màn hình **OLED 0.96" 128x64 dùng chip SSD1306**,
 
 ![OLED preview](docs/oled_luan_simulated.png)
 
-*Ảnh dựng từ mô phỏng: chạy đúng code này trên PC, giả lập chip SSD1306 nhận các gói I2C rồi vẽ lại nội dung GDDRAM.*
 
 ---
 
@@ -191,8 +190,6 @@ Mỗi chữ chiếm 6 cột (5 cột nét + 1 cột trống). "LUAN" rộng 24 c
 2. Chọn board **Arduino Uno**, nạp code, mở Serial Monitor ở **9600 baud**.
 3. Thấy `Da in LUAN` và chữ LUAN ở giữa màn là thành công.
 
-> Chuỗi khởi tạo hiện chỉ gồm các lệnh tối thiểu và dựa vào giá trị mặc định sau reset. Trên một số module thật, chữ có thể bị lật ngang hoặc lật dọc; khi đó thêm `A1h` (lật ngang) và `C8h` (lật dọc) vào `oledInit()`.
-
 ## Cấu trúc thư mục
 
 ```
@@ -206,12 +203,6 @@ SSD1306-Name-Display/
 └── README.md
 ```
 
-## Hướng phát triển
-
-- Font đủ chữ cái và số, lưu trong Flash bằng `PROGMEM`
-- Chữ cỡ x2 cho dễ đọc
-- Mã lỗi bằng `enum class` và gói driver thành class giống driver DS3231
-- Ghép với DS3231 thành đồng hồ hiển thị trên OLED
 
 ## Tài liệu tham khảo
 
